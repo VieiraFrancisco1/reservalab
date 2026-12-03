@@ -291,7 +291,105 @@ function reservationRow(booking) {
     <button class="button small secondary" data-action="booking-detail" data-id="${h(booking.id)}">Alterar</button>
   </article>`;
 }
+
+const APPEARANCE_THEMES = [
+  {
+    "id": "institutional",
+    "label": "Verde institucional",
+    "colors": [
+      "#216245",
+      "#e6f2e8",
+      "#f3f6f2"
+    ]
+  },
+  {
+    "id": "ocean",
+    "label": "Azul oceano",
+    "colors": [
+      "#255e91",
+      "#e6eff8",
+      "#f2f6fa"
+    ]
+  },
+  {
+    "id": "petrol",
+    "label": "Petróleo",
+    "colors": [
+      "#21676b",
+      "#e0f1ef",
+      "#f0f6f5"
+    ]
+  },
+  {
+    "id": "plum",
+    "label": "Violeta",
+    "colors": [
+      "#66508e",
+      "#eee9f7",
+      "#f6f3fa"
+    ]
+  },
+  {
+    "id": "wine",
+    "label": "Vinho",
+    "colors": [
+      "#873e59",
+      "#f7e8ee",
+      "#faf3f6"
+    ]
+  },
+  {
+    "id": "sand",
+    "label": "Terracota",
+    "colors": [
+      "#925334",
+      "#f6e9df",
+      "#faf5ef"
+    ]
+  }
+];
+const DEFAULT_THEME = 'institutional';
+const themeMemory = new Map();
+const validTheme = value => APPEARANCE_THEMES.some(theme => theme.id === value) ? value : DEFAULT_THEME;
+const themeStorageKey = id => 'reservalab:appearance:v1:' + id;
+function readTheme(user) {
+  if (user?.role !== 'professor') return DEFAULT_THEME;
+  if (themeMemory.has(user.id)) return themeMemory.get(user.id);
+  try { return validTheme(localStorage.getItem(themeStorageKey(user.id))); }
+  catch { return DEFAULT_THEME; }
+}
+function applyAppearance(user) {
+  document.documentElement.dataset.appearance = readTheme(user);
+}
+function appearancePicker(user) {
+  const selected = readTheme(user);
+  return `<section class="appearance-panel" aria-labelledby="appearance-title">
+    <h3 id="appearance-title">Personalizar aparência</h3>
+    <p>Escolha uma combinação de cores. A mudança é imediata e só vale para seu perfil.</p>
+    <div class="appearance-options" role="group" aria-label="Temas de cores">
+      ${APPEARANCE_THEMES.map(theme => `<button type="button" class="appearance-option" data-action="appearance" data-theme="${theme.id}" aria-pressed="${theme.id === selected}">
+        <span class="appearance-swatches" aria-hidden="true">${theme.colors.map(color => `<span style="background:${color}"></span>`).join('')}</span>
+        <span>${theme.label}</span><span class="appearance-selected" aria-hidden="true">${icon('check')}</span>
+      </button>`).join('')}
+    </div><p class="appearance-feedback" role="status" aria-live="polite"></p>
+  </section>`;
+}
+function selectAppearance(button) {
+  if (currentUser?.role !== 'professor' || !APPEARANCE_THEMES.some(theme => theme.id === button.dataset.theme)) return;
+  const selected = button.dataset.theme;
+  themeMemory.set(currentUser.id, selected);
+  let saved = true;
+  try { localStorage.setItem(themeStorageKey(currentUser.id), selected); }
+  catch { saved = false; }
+  applyAppearance(currentUser);
+  const panel = button.closest('.appearance-panel');
+  panel?.querySelectorAll('[data-theme]').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.theme === selected)));
+  const feedback = panel?.querySelector('.appearance-feedback');
+  if (feedback) feedback.textContent = saved ? 'Tema aplicado.' : 'Tema aplicado nesta sessão. O navegador não permitiu salvar.';
+}
+
 function render() {
+  applyAppearance(currentUser);
   if (draggedBooking) endBookingDrag();
   if (!availableDates().includes(selectedDate)) selectedDate = defaultDate();
   if (reservationDate !== 'all' && !availableDates().includes(reservationDate)) reservationDate = 'all';
@@ -378,6 +476,7 @@ function accountModal() {
     <p class="read-only-note">${coordinator ? 'Você pode gerenciar reservas nos três laboratórios.' : 'Você pode reservar, remarcar e cancelar seus horários.'}</p>
     ${coordinator ? '<button class="button primary manage-teachers" data-action="demo-teachers">Gerenciar docentes</button>'
       : '<section class="profile-photo" id="profile-editor" aria-label="Editar perfil"></section>'}
+    ${coordinator ? '' : appearancePicker(currentUser)}
     <div class="modal-actions"><button class="button secondary" data-action="logout">Trocar perfil</button></div>`);
   if (coordinator) return;
   disposeProfile = mountProfileEditor(modal.querySelector('#profile-editor'), currentUser, async changes => {
@@ -511,6 +610,7 @@ document.addEventListener('click', event => {
     render();
     document.querySelector('#reservation-lab')?.focus();
   }
+  if (action === 'appearance') { selectAppearance(button); return; }
   if (action === 'account') accountModal();
   if (action === 'demo-teachers') showDemoTeachers();
   if (action === 'demo-info') showDemoInfo();
