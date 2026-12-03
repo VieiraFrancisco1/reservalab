@@ -719,3 +719,87 @@ button.demo-label:hover { background: var(--green-soft); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
+
+
+/* Temas pessoais: as cores dos estados de reserva permanecem semânticas. */
+:root[data-appearance="ocean"] {
+  --green: #255e91;
+  --green-soft: #e6eff8;
+  --page: #f2f6fa;
+  --green-dark: #19446b;
+  --focus: #3978b0;
+  --text: #1d2b3a;
+  --muted: #52657a;
+  --line: #dbe4ee;
+  --strong-line: #b7c9db;
+  --subtle: #f7f9fc;
+}
+:root[data-appearance="petrol"] {
+  --green: #21676b;
+  --green-soft: #e0f1ef;
+  --page: #f0f6f5;
+  --green-dark: #174b50;
+  --focus: #338b8d;
+  --text: #1d3133;
+  --muted: #4d6568;
+  --line: #d3e5e3;
+  --strong-line: #acc9c7;
+  --subtle: #f6faf9;
+}
+:root[data-appearance="plum"] {
+  --green: #66508e;
+  --green-soft: #eee9f7;
+  --page: #f6f3fa;
+  --green-dark: #493468;
+  --focus: #8066ae;
+  --text: #30273e;
+  --muted: #645973;
+  --line: #e4ddec;
+  --strong-line: #c9bddb;
+  --subtle: #faf8fc;
+}
+:root[data-appearance="wine"] {
+  --green: #873e59;
+  --green-soft: #f7e8ee;
+  --page: #faf3f6;
+  --green-dark: #64283f;
+  --focus: #a25372;
+  --text: #392731;
+  --muted: #705664;
+  --line: #ecdbe3;
+  --strong-line: #d7b9c8;
+  --subtle: #fcf8fa;
+}
+:root[data-appearance="sand"] {
+  --green: #925334;
+  --green-soft: #f6e9df;
+  --page: #faf5ef;
+  --green-dark: #693a24;
+  --focus: #ad6b42;
+  --text: #392c25;
+  --muted: #705b4c;
+  --line: #eaded3;
+  --strong-line: #d4c0ae;
+  --subtle: #fcf9f6;
+}
+:root[data-appearance]:not([data-appearance="institutional"]) .lab-choice.selected {
+  background: var(--green-soft); border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green);
+}
+:root[data-appearance]:not([data-appearance="institutional"]) :is(.lab-choice, .day-card, .period-filters button, .scope-filter button, .button.secondary):hover { border-color: var(--green); }
+:root[data-appearance]:not([data-appearance="institutional"]) :is(.period-filters, .scope-filter) button.active { border-color: var(--green); }
+:root[data-appearance]:not([data-appearance="institutional"]) .reservation-day-heading,
+:root[data-appearance]:not([data-appearance="institutional"]) .booking-summary { background: var(--green-soft); }
+:root[data-appearance]:not([data-appearance="institutional"]) .avatar { border-color: var(--strong-line); }
+:root[data-appearance] .day-card.selected { color: #fff; }
+:root[data-appearance] :is(.status-pill.available, .status-pill.confirmed) { background: #e6f2e8; color: #174e36; }
+.appearance-panel { display: grid; gap: 10px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--line); }
+.appearance-panel > p { color: var(--muted); font-size: .85rem; }
+.appearance-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.appearance-option { position: relative; display: grid; gap: 7px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: .84rem; font-weight: 650; text-align: left; color: var(--text); }
+.appearance-option:hover { border-color: var(--green); }
+.appearance-option[aria-pressed="true"] { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: var(--green-soft); }
+.appearance-swatches { display: flex; height: 25px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); margin-right: 22px; }
+.appearance-swatches > span { flex: 1; }
+.appearance-selected { position: absolute; right: 8px; top: 10px; display: none; color: var(--green-dark); }
+.appearance-option[aria-pressed="true"] .appearance-selected { display: block; }
+.appearance-feedback:empty { display: none; }
