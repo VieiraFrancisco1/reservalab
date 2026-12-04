@@ -8,27 +8,31 @@ test -f "$origem/firebase.json" && test -f "$origem/dist/app.mjs" || {
   echo "Abra primeiro a pasta original ReservaLab-Firebase." >&2; exit 1;
 }
 
-# Aplicar somente a correção que falta, preservando as versões anteriores.
-for spec in 'ReservaLab-lote11.zip:RESERVALAB_LOTE_11_V1' \
-  'ReservaLab-lote15.zip:RESERVALAB_LOTE_15_V1' \
-  'ReservaLab-cards-v16.zip:RESERVALAB_CARDS_V16' \
-  'ReservaLab-logo-v17.zip:RESERVALAB_LOGO_V17' \
-  'ReservaLab-agenda-v18.zip:RESERVALAB_AGENDA_V18'; do
-  pacote="$(echo "$spec" | cut -d: -f1)"
-  marca="$(echo "$spec" | cut -d: -f2)"
-  if ! grep -qF "$marca" "$origem/dist/styles.css"; then
-    test -f "$HOME/$pacote" || { echo "Falta o pacote $pacote no Cloud Shell."; exit 1; }
-    pasta="$(mktemp -d)"
-    unzip -q "$HOME/$pacote" -d "$pasta"
-    python3 "$pasta/aplicar.py"
-    rm -rf "$pasta"
-  fi
-done
-python3 "$scripts/ajustar-agenda.py"
+# A V19 ja inclui a compatibilidade com a V16.
+# Sincronizar o que esta publicado, sem reaplicar ZIPs ou fazer deploy.
+python3 - <<'PY'
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.parse import quote
+import hashlib, time
 
-# A publicação é apenas do Hosting, não das regras nem do Firestore.
-npx firebase-tools deploy --only hosting --project reservalabb
-npx firebase-tools hosting:clone reservalabb:live reservalab-ifce:live --project reservalabb
+root = Path("dist")
+marker = "RESERVALAB_AGENDA_V19_FINAL"
+for name in ("app.mjs", "styles.css", "index.html"):
+    p = root / name
+    if not p.is_file() or marker not in p.read_text(encoding="utf-8"):
+        raise SystemExit(f"V19 nao confirmada em {name}. Nao alterei o site nem o GitHub.")
+for name in ("app.mjs", "styles.css", "index.html"):
+    url = "https://reservalab-ifce.web.app/" + quote(name) + "?sync=" + str(time.time_ns())
+    req = Request(url, headers={"Cache-Control": "no-cache", "User-Agent": "ReservaLab-Sync"})
+    with urlopen(req, timeout=30) as response:
+        remote = response.read()
+    local = (root / name).read_bytes()
+    if hashlib.sha256(local).digest() != hashlib.sha256(remote).digest():
+        raise SystemExit(f"{name} local diferente do site publicado. Nao houve envio ao GitHub.")
+    print("Versao publicada conferida:", name)
+print("V19 confirmada. Nenhum ZIP anterior necessario.")
+PY
 
 # Recuperar a API a partir do deploy que corrigiu o CORS, não da versão antiga.
 # Nenhuma variável de ambiente ou conta de serviço é baixada.
@@ -56,7 +60,7 @@ files = {
 }
 for name, sha in files.items():
     url = f"/v8/deployments/{deployment}/files/{sha}?teamId={team}"
-    raw = subprocess.check_output(["npx", "--yes", "vercel@68.6.0", "api", url, "--method", "GET"])
+    raw = subprocess.check_output(["npx", "--yes", "vercel@68.6.0", "api", url, "-X", "GET"])
     payload = json.loads(raw)
     payload = payload.get("result", payload)
     data = base64.b64decode(payload["data"], validate=True)
