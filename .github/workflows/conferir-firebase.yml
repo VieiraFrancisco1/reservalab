@@ -1,0 +1,48 @@
+name: Conferir versão publicada do Firebase
+on:
+  push:
+    branches: [atualizacao-firebase]
+    paths: ['.github/workflows/conferir-firebase.yml']
+permissions:
+  contents: write
+jobs:
+  recuperar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Recuperar e verificar arquivos públicos do site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, urllib.request, json, base64, hashlib, subprocess
+          files = """agenda-runtime.mjs app.mjs demo-profiles.mjs domain.mjs favicon.svg firebase-config.mjs firebase-login.mjs index.html institutional.mjs login-calendar.webp login-campus-mobile.webp login-campus.webp login-wordmark.webp profile-rules.mjs profile.mjs reservalab-logo.webp reservalab-header.svg start.mjs store.mjs styles.css ui.mjs""".split()
+          root = pathlib.Path('dist')
+          root.mkdir(exist_ok=True)
+          manifest = []
+          for name in files:
+              req = urllib.request.Request('https://reservalab-ifce.web.app/' + name, headers={'Cache-Control':'no-cache','User-Agent':'ReservaLab-Sync'})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  data = response.read()
+              if b'-----BEGIN PRIVATE KEY-----' in data or b'-----BEGIN RSA PRIVATE KEY-----' in data:
+                  raise SystemExit('Chave privada detectada: '+name)
+              if name in ('app.mjs','styles.css','index.html') and b'RESERVALAB_AGENDA_V19_FINAL' not in data:
+                  raise SystemExit('Versão V19 não confirmada: '+name)
+              if name.endswith('.webp') and not (data[:4]==b'RIFF' and data[8:12]==b'WEBP'):
+                  raise SystemExit('Imagem inválida: '+name)
+              if name.endswith('.mjs'):
+                  (root/name).write_bytes(data)
+                  subprocess.run(['node','--check',str(root/name)],check=True)
+              body=json.dumps({'content':base64.b64encode(data).decode(),'encoding':'base64'}).encode()
+              req=urllib.request.Request('https://api.github.com/repos/'+os.environ['REPO']+'/git/blobs',data=body,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json','Accept':'application/vnd.github+json','User-Agent':'ReservaLab-Sync'},method='POST')
+              with urllib.request.urlopen(req,timeout=30) as response:
+                  sha=json.load(response)['sha']
+              expected=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\x00'+data).hexdigest()
+              if sha != expected:
+                  raise SystemExit('Blob divergente: '+name)
+              manifest.append({'path':'dist/'+name,'sha':sha,'mode':'100644','type':'blob'})
+              print('ARQUIVO '+name+' '+sha,flush=True)
+          print('MANIFESTO '+json.dumps(manifest,separators=(',',':')),flush=True)
+          PY
