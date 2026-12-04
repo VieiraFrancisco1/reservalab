@@ -52,14 +52,14 @@ export function photoDataUrl(photo) {
   });
 }
 
-export function mountProfileEditor(root, profile, update) {
+export function mountProfileEditor(root, profile, update, { showHeading = true } = {}) {
   let current = profile;
   let pendingPhoto = null;
   let previewUrl = '';
   let active = true;
   let busy = false;
 
-  root.innerHTML = `<h3>Editar perfil</h3>
+  root.innerHTML = `${showHeading ? '<h3>Editar perfil</h3>' : ''}
     <form class="profile-name-form">
       <div class="field"><label for="profile-display-name">Nome de exibição</label>
         <input id="profile-display-name" name="name" required minlength="2" maxlength="80" value="${h(current.name)}">
