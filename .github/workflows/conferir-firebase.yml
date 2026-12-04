@@ -45,4 +45,30 @@ jobs:
               manifest.append({'path':'dist/'+name,'sha':sha,'mode':'100644','type':'blob'})
               print('ARQUIVO '+name+' '+sha,flush=True)
           print('MANIFESTO '+json.dumps(manifest,separators=(',',':')),flush=True)
+          # As regras e a configuração estão no pacote original usado no Cloud Shell.
+          import io, zipfile
+          with urllib.request.urlopen('https://reservalab-ifce-bv.vercel.app/ReservaLab-Firebase.zip', timeout=30) as response:
+              archive=zipfile.ZipFile(io.BytesIO(response.read()))
+          for name in ('firebase.json','firestore.rules'):
+              members=[p for p in archive.namelist() if p.rsplit('/',1)[-1]==name and not p.endswith('/')]
+              if len(members)!=1:
+                  raise SystemExit('Arquivo de configuração não localizado de forma única: '+name)
+              data=archive.read(members[0])
+              if len(data)>100000 or b'-----BEGIN' in data or b'"private_key"' in data:
+                  raise SystemExit('Configuração precisa de revisão: '+name)
+              body=json.dumps({'content':base64.b64encode(data).decode(),'encoding':'base64'}).encode()
+              req=urllib.request.Request('https://api.github.com/repos/'+os.environ['REPO']+'/git/blobs',data=body,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json','Accept':'application/vnd.github+json','User-Agent':'ReservaLab-Sync'},method='POST')
+              with urllib.request.urlopen(req,timeout=30) as response:
+                  sha=json.load(response)['sha']
+              if sha!=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\x00'+data).hexdigest():
+                  raise SystemExit('Configuração divergente: '+name)
+              print('CONFIG '+name+' '+sha,flush=True)
           PY
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verificar regras de reservas e perfis locais
+        run: node --test tests/reservations.test.mjs tests/demo-profiles.test.mjs
