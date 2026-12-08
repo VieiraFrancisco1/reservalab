@@ -1647,3 +1647,41 @@ button.demo-label:hover { background: var(--green-soft); }
   #app:has(.calendar-layout) > .site-header .main-nav a { padding-inline:7px; }
   #app:has(.calendar-layout) > .site-header .profile-text { max-width:100px; overflow:hidden; text-overflow:ellipsis; }
 }
+
+/* RESERVALAB_AGENDA_V20_COMPACT: preserve status, identity and actions. */
+.calendar-grid {
+  --rl-slot-height: 96px;
+  --rl-slot-action: 30px;
+  --slot-card-height: var(--rl-slot-height);
+}
+.calendar-grid .calendar-cell {
+  height: calc(var(--rl-slot-height) + 10px);
+  padding: 4px;
+}
+.calendar-grid .calendar-time { padding: 4px; }
+.calendar-grid .calendar-cell > :is(.calendar-block, .calendar-free, .calendar-closed) {
+  border-radius: 8px;
+  border-inline-start-width: 3px;
+}
+.calendar-grid .calendar-cell > .calendar-block {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--rl-slot-action);
+  padding: 5px 6px;
+  gap: 3px;
+}
+.calendar-grid .calendar-block .rl-card-info { gap: 3px; }
+.calendar-grid .rl-card-person > .rl-card-avatar { width: 24px; height: 24px; flex-basis: 24px; }
+.calendar-grid .calendar-block > .reservation-actions { gap: 4px; }
+.calendar-grid .calendar-block .reservation-action { padding: 2px 3px; }
+.calendar-grid .calendar-cell > :is(.calendar-free, .calendar-closed) { padding: 5px; gap: 2px; }
+.calendar-grid .calendar-free > strong { font-size: .85rem; }
+@container (max-width: 175px) {
+  .calendar-grid .rl-card-person > .rl-card-avatar { width: 20px; height: 20px; flex-basis: 20px; }
+}
+@media (max-width: 800px) {
+  .calendar-grid { --rl-slot-height: 108px; --rl-slot-action: 44px; }
+  .calendar-grid .calendar-cell { height: auto; padding: 4px; }
+  .calendar-grid .calendar-cell > .calendar-block { padding: 5px 7px; gap: 4px; }
+  .calendar-grid .rl-card-person > .rl-card-avatar { width: 26px; height: 26px; flex-basis: 26px; }
+  .calendar-grid .calendar-block .reservation-action { font-size: .83rem; }
+}
