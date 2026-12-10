@@ -1685,3 +1685,28 @@ button.demo-label:hover { background: var(--green-soft); }
   .calendar-grid .rl-card-person > .rl-card-avatar { width: 26px; height: 26px; flex-basis: 26px; }
   .calendar-grid .calendar-block .reservation-action { font-size: .83rem; }
 }
+
+/* RESERVALAB_AGENDA_V21_DESKTOP: compact weekly calendar; mobile unchanged. */
+@media (min-width: 1000px) {
+  .calendar-grid {
+    --rl-slot-height: 80px;
+    --rl-slot-action: 26px;
+    --slot-card-height: var(--rl-slot-height);
+  }
+  .calendar-grid .calendar-cell { height: calc(var(--rl-slot-height) + 6px); padding: 3px; }
+  .calendar-grid .calendar-time { padding: 3px; }
+  .calendar-grid thead th { padding: 4px; }
+  .calendar-grid thead button { min-height: 44px; gap: 1px; padding: 3px; }
+  .calendar-grid thead button strong { font-size: 1.2rem; }
+  .calendar-grid .calendar-turn th { padding: 3px 10px; font-size: .77rem; }
+  .calendar-grid .calendar-cell > :is(.calendar-block, .calendar-free, .calendar-closed, .calendar-teacher-conflict) {
+    border-radius: 6px;
+    border-inline-start-width: 2px;
+  }
+  .calendar-grid .calendar-cell > .calendar-block { padding: 4px 5px; gap: 2px; }
+  .calendar-grid .calendar-block .rl-card-info { gap: 2px; }
+  .calendar-grid .rl-card-person > .rl-card-avatar { width: 20px; height: 20px; flex-basis: 20px; }
+  .calendar-grid .calendar-cell > :is(.calendar-free, .calendar-closed, .calendar-teacher-conflict) { padding: 3px; gap: 1px; }
+  .calendar-grid .calendar-block > .reservation-actions { gap: 3px; }
+  .calendar-grid .calendar-block .reservation-action { padding: 1px 3px; }
+}
